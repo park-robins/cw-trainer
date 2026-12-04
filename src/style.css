@@ -150,3 +150,10 @@ input, select, textarea { font-size: max(16px, 1em); }
 code { font-family: ui-monospace, Menlo, monospace; background: var(--panel); padding: 0 .3em; border-radius: 4px; }
 .sync-row input { flex: 1 1 200px; min-width: 0; }
 h3 { margin-top: 1.75rem; }
+
+/* iOS blurs the strip under the status bar in home-screen apps, and that strip reaches a bit
+   below the safe-area inset. On phones, keep it empty: no title, and the tabs start below it. */
+@media (max-width: 600px) {
+  .top h1 { display: none; }
+  .top { padding-top: calc(1.25rem + env(safe-area-inset-top)); }
+}
