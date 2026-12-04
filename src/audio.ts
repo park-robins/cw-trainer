@@ -26,6 +26,51 @@ function rampCurve(from: number, to: number, n = 32): Float32Array {
   return c;
 }
 
+/**
+ * By default iOS puts Web Audio in the "ambient" audio-session category, which the silent switch
+ * mutes. A trainer should play like a media app, so ask for the "playback" category:
+ *  - Safari 17+: navigator.audioSession.type = 'playback'
+ *  - older iOS: playing any HTML <audio> element (here, a looping silent WAV) during a user
+ *    gesture switches the page's session to playback, and Web Audio follows it.
+ * Must be called from inside a tap/click handler (the first play() always is).
+ */
+let unlocked = false;
+function unlockIosAudio(): void {
+  if (unlocked) return;
+  unlocked = true;
+  const nav = navigator as Navigator & { audioSession?: { type: string } };
+  if (nav.audioSession) {
+    try {
+      nav.audioSession.type = 'playback';
+      return;
+    } catch {
+      /* fall through to the <audio> trick */
+    }
+  }
+  if (!/iPad|iPhone|iPod/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform))) return;
+  const el = document.createElement('audio');
+  el.src = silentWav();
+  el.loop = true;
+  el.setAttribute('playsinline', '');
+  void el.play().catch(() => {});
+}
+
+/** 0.1 s of 8 kHz mono silence as a data URI. */
+function silentWav(): string {
+  const n = 800;
+  const buf = new ArrayBuffer(44 + n);
+  const v = new DataView(buf);
+  const str = (o: number, s: string) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVE');
+  str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  str(36, 'data'); v.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) v.setUint8(44 + i, 128); // 8-bit PCM silence is 128
+  let bin = '';
+  new Uint8Array(buf).forEach((b) => (bin += String.fromCharCode(b)));
+  return 'data:audio/wav;base64,' + btoa(bin);
+}
+
 interface Current {
   osc: OscillatorNode;
   gain: GainNode;
@@ -44,8 +89,12 @@ export class MorsePlayer {
   private current: Current | null = null;
 
   private context(): AudioContext {
-    this.ctx ??= new AudioContext();
-    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    if (!this.ctx) {
+      unlockIosAudio();
+      this.ctx = new AudioContext();
+    }
+    // iOS uses 'interrupted' (not just 'suspended') after app switches, calls, Siri, etc.
+    if (this.ctx.state !== 'running') void this.ctx.resume();
     return this.ctx;
   }
 
