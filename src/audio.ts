@@ -34,47 +34,58 @@ function rampCurve(from: number, to: number, n = 32): Float32Array {
  *    gesture switches the page's session to playback, and Web Audio follows it.
  * Must be called from inside a tap/click handler (the first play() always is).
  */
-let unlocked = false;
+const IS_IOS =
+  /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+let silentEl: HTMLAudioElement | null = null;
+
+/**
+ * Make tones play with the iPhone in silent mode. Both methods run every time (cheap and idempotent),
+ * because either one alone has been unreliable in home-screen (standalone) apps:
+ *  1. navigator.audioSession.type = 'playback' (Safari 17+): marks the page as a media player.
+ *  2. A looping silent <audio> element. While a media element plays, iOS puts the page in the
+ *     playback category, which the silent switch doesn't mute, and Web Audio goes along with it.
+ * Must run inside a tap/key handler the first time. After that iOS allows play() without one.
+ */
 function unlockIosAudio(): void {
   const nav = navigator as Navigator & { audioSession?: { type: string } };
   if (nav.audioSession) {
     try {
-      nav.audioSession.type = 'playback'; // re-assert every time; iOS can reset it after interruptions
+      if (nav.audioSession.type !== 'playback') nav.audioSession.type = 'playback';
     } catch {
       /* ignore */
     }
   }
-  if (unlocked) return;
-  unlocked = true;
-  if (nav.audioSession) {
-    try {
-      nav.audioSession.type = 'playback';
-      return;
-    } catch {
-      /* fall through to the <audio> trick */
-    }
+  if (!IS_IOS) return;
+  if (!silentEl) {
+    silentEl = document.createElement('audio');
+    silentEl.src = silentWav();
+    silentEl.loop = true;
+    silentEl.preload = 'auto';
+    silentEl.setAttribute('playsinline', '');
+    silentEl.setAttribute('x-webkit-airplay', 'deny');
   }
-  if (!/iPad|iPhone|iPod/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform))) return;
-  const el = document.createElement('audio');
-  el.src = silentWav();
-  el.loop = true;
-  el.setAttribute('playsinline', '');
-  void el.play().catch(() => {});
+  if (silentEl.paused) void silentEl.play().catch(() => {});
 }
 
-/** 0.1 s of 8 kHz mono silence as a data URI. */
+/** Stop the silent loop while the app is in the background, so it doesn't sit in Control Center. */
+function pauseSilentLoop(): void {
+  silentEl?.pause();
+}
+
+/** 1 s of 8 kHz, 16-bit mono silence as a WAV data URI (16-bit PCM is the most widely supported). */
 function silentWav(): string {
-  const n = 800;
-  const buf = new ArrayBuffer(44 + n);
+  const rate = 8000;
+  const bytes = rate * 2;
+  const buf = new ArrayBuffer(44 + bytes); // zero-filled = digital silence
   const v = new DataView(buf);
-  const str = (o: number, s: string) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
-  str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVE');
+  const str = (o: number, t: string) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, 'RIFF'); v.setUint32(4, 36 + bytes, true); str(8, 'WAVE');
   str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
-  str(36, 'data'); v.setUint32(40, n, true);
-  for (let i = 0; i < n; i++) v.setUint8(44 + i, 128); // 8-bit PCM silence is 128
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  str(36, 'data'); v.setUint32(40, bytes, true);
   let bin = '';
-  new Uint8Array(buf).forEach((b) => (bin += String.fromCharCode(b)));
+  const u8 = new Uint8Array(buf);
+  for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode(...u8.subarray(i, i + 0x8000));
   return 'data:audio/wav;base64,' + btoa(bin);
 }
 
@@ -145,14 +156,18 @@ export function resetAudio(opts: ToneOptions): void {
  * and returning from the background marks a non-running context for replacement.
  */
 export function installAudioKeepAlive(): void {
-  const wake = () => {
-    if (!audioRunning() || stale) audioContext();
-  };
+  // Every tap: wake/replace the context if needed and make sure the silent-mode loop is playing.
+  const wake = () => void audioContext();
   for (const ev of ['touchend', 'pointerdown', 'keydown'] as const) {
     document.addEventListener(ev, wake, { capture: true, passive: true });
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && shared && shared.state !== 'running') stale = true;
+    if (document.visibilityState === 'hidden') {
+      pauseSilentLoop();
+    } else {
+      if (shared && shared.state !== 'running') stale = true;
+      if (shared) unlockIosAudio(); // restart the silent loop (allowed: it was started by a tap before)
+    }
     notify();
   });
 }
