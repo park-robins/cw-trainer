@@ -117,3 +117,68 @@ export function generateContent(
       return fillToDuration(() => randomCallsign(rng), opts.seconds, opts.timing);
   }
 }
+
+// --- Sending practice -----------------------------------------------------------------------------
+
+/** Realistic QSO fragments. {C} / {D} are replaced with random callsigns. */
+const PHRASES: readonly string[] = [
+  'CQ CQ CQ DE {C} {C} K',
+  'CQ POTA DE {C} {C} K',
+  '{D} DE {C} K',
+  '{C} DE {D} GM TNX FER CALL',
+  'UR RST 579 579 = NAME JIM JIM',
+  'QTH NC NC = HW CPY?',
+  'R R FB OM = RIG IC7300 ES DIPOLE',
+  'WX HR SUNNY ES WARM = TEMP 72F',
+  'TNX FER QSO = 73 ES GUD DX',
+  '{D} TU 5NN NC',
+  'PSE QRS PSE QRS',
+  'QRZ? DE {C}',
+  'SRI QRM = PSE AGN',
+  'UR SIG 599 = QSB HR',
+  'NAME IS BOB = OP 20 YRS',
+  'FB TNX FER RPT = HPE CUAGN',
+  'QSL VIA LOTW = 73',
+  'GE OM = TNX FER NICE QSO',
+  'ANT IS EFHW AT 30 FT',
+  'PWR 100W = BEAM UP 40 FT',
+  'BK = R TU',
+  'CQ TEST {C}',
+  'MY QTH IS NR THE COAST',
+  'TNX 73 {D} DE {C} SK',
+];
+
+export function randomPhrase(rng: Rng = Math.random): string {
+  const p = PHRASES[Math.floor(rng() * PHRASES.length)];
+  const c = randomCallsign(rng);
+  const d = randomCallsign(rng);
+  return p.replaceAll('{C}', c).replaceAll('{D}', d);
+}
+
+export type SendMode = 'chars' | 'words' | 'callsigns' | 'phrases' | 'free';
+
+/** A prompt for sending practice, or null when the mode can't produce one yet. */
+export function sendPrompt(
+  mode: SendMode,
+  chars: readonly string[],
+  weights: readonly number[],
+  groupSize: number,
+  rng: Rng = Math.random,
+): string | null {
+  switch (mode) {
+    case 'chars':
+      return kochGroup(chars, weights, groupSize, rng);
+    case 'words': {
+      const words = wordsFor(chars);
+      if (words.length < MIN_WORDS) return null;
+      const n = 1 + Math.floor(rng() * 2);
+      return Array.from({ length: n }, () => words[Math.floor(rng() * words.length)]).join(' ');
+    }
+    case 'callsigns':
+      return randomCallsign(rng);
+    case 'phrases':
+      return randomPhrase(rng);
+    case 'free':
+      return null;
+  }
+}

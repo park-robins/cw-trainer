@@ -3,7 +3,7 @@ import { charsForLesson, MAX_LESSON } from '../morse';
 import { emit, onChange, persist, state } from '../state';
 import { average, emptyData, mergeData, parseData, recentAccuracy, type Session } from '../store';
 
-const MODE_LABEL: Record<Session['mode'], string> = { koch: 'Koch', words: 'Words', callsigns: 'Calls', icr: 'ICR' };
+const MODE_LABEL: Record<Session['mode'], string> = { koch: 'Koch', words: 'Words', callsigns: 'Calls', icr: 'ICR', send: 'Send' };
 
 export function initProgressView(): void {
   const summary = $('progress-summary');
@@ -83,7 +83,7 @@ export function initProgressView(): void {
                   h('td', {}, new Date(x.date).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })),
                   h('td', {}, MODE_LABEL[x.mode]),
                   h('td', {}, x.lesson),
-                  h('td', {}, x.mode === 'icr' ? `${x.charWpm}` : `${x.charWpm}/${x.effWpm}`),
+                  h('td', {}, x.mode === 'icr' || x.mode === 'send' ? `${x.charWpm}` : `${x.charWpm}/${x.effWpm}`),
                   h('td', { class: accClass(x.accuracy) }, pct(x.accuracy)),
                   h('td', {}, `${Math.round(x.seconds / 60)}m`),
                   h('td', {}, x.avgReactionMs ? `${x.avgReactionMs} ms` : ''),
@@ -163,8 +163,9 @@ function progressRow(sessions: readonly Session[]): string | null {
   const today = localDate();
   const todays = sessions.filter((x) => localDate(new Date(x.date)) === today);
   if (todays.length === 0) return null;
-  const copy = todays.filter((x) => x.mode !== 'icr');
+  const copy = todays.filter((x) => x.mode !== 'icr' && x.mode !== 'send');
   const icr = todays.filter((x) => x.mode === 'icr');
+  const send = todays.filter((x) => x.mode === 'send');
   const last = todays[todays.length - 1];
   const chars = charsForLesson(last.lesson);
   const weighted = (xs: readonly Session[]) => {
@@ -176,6 +177,7 @@ function progressRow(sessions: readonly Session[]): string | null {
   const notes = [
     `${copy.length} copy`,
     icr.length ? `${icr.length} ICR @ ${pct(weighted(icr) ?? 0)}, avg ${Math.round(average(icr.map((x) => x.avgReactionMs ?? 0)) ?? 0)} ms` : '',
+    send.length ? `${send.length} send @ ${pct(weighted(send) ?? 0)}` : '',
     `newest ${chars[chars.length - 1]}`,
   ]
     .filter(Boolean)

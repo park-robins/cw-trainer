@@ -27,3 +27,13 @@ describe('content', () => {
     expect(total).toBeLessThan(60 + wordDuration('KMKMK', t) + t.wordGap + 0.001);
   });
 });
+
+describe('sending prompts', () => {
+  it('phrases only contain sendable characters', async () => {
+    const { randomPhrase } = await import('./content');
+    const { MORSE } = await import('./morse');
+    for (let i = 0; i < 300; i++) {
+      for (const ch of randomPhrase()) expect(ch === ' ' || ch in MORSE).toBe(true);
+    }
+  });
+});

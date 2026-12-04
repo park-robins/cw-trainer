@@ -55,6 +55,9 @@ export function initSettingsView(): void {
     s.advanceThreshold = num('advanceThreshold', 50, 100);
     s.icrCount = num('icrCount', 10, 200);
     s.focusWeak = field('focusWeak').checked;
+    s.sendWpm = num('sendWpm', 5, 40);
+    s.keyerMode = (form.elements.namedItem('keyerMode') as HTMLSelectElement).value === 'A' ? 'A' : 'B';
+    s.swapPaddles = field('swapPaddles').checked;
     touchSettings();
     persist();
     emit();

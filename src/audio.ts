@@ -71,6 +71,67 @@ function silentWav(): string {
   return 'data:audio/wav;base64,' + btoa(bin);
 }
 
+let shared: AudioContext | null = null;
+
+/** One AudioContext for the whole app. Call from a user gesture the first time (iOS). */
+export function audioContext(): AudioContext {
+  if (!shared) {
+    unlockIosAudio();
+    shared = new AudioContext();
+  }
+  // iOS uses 'interrupted' (not just 'suspended') after app switches, calls, Siri, etc.
+  if (shared.state !== 'running') void shared.resume();
+  return shared;
+}
+
+/**
+ * Live sidetone for keying: a continuously running oscillator whose gain is ramped up/down on
+ * key down/up. The same ~4 ms shaping as playback keeps it click-free.
+ */
+export class Sidetone {
+  private osc: OscillatorNode | null = null;
+  private gain: GainNode | null = null;
+
+  down(opts: ToneOptions): void {
+    const ctx = audioContext();
+    if (!this.osc || !this.gain) {
+      this.osc = ctx.createOscillator();
+      this.osc.type = 'sine';
+      this.gain = ctx.createGain();
+      this.gain.gain.value = 0;
+      this.osc.connect(this.gain);
+      this.gain.connect(ctx.destination);
+      this.osc.start();
+    }
+    this.osc.frequency.value = opts.freq;
+    this.ramp(ctx, opts.volume);
+  }
+
+  up(): void {
+    if (shared && this.gain) this.ramp(shared, 0);
+  }
+
+  private ramp(ctx: AudioContext, to: number): void {
+    const g = this.gain!.gain;
+    const t = ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(to, t + 0.004);
+  }
+
+  dispose(): void {
+    try {
+      this.osc?.stop();
+    } catch {
+      /* not started */
+    }
+    this.osc?.disconnect();
+    this.gain?.disconnect();
+    this.osc = null;
+    this.gain = null;
+  }
+}
+
 interface Current {
   osc: OscillatorNode;
   gain: GainNode;
@@ -89,12 +150,7 @@ export class MorsePlayer {
   private current: Current | null = null;
 
   private context(): AudioContext {
-    if (!this.ctx) {
-      unlockIosAudio();
-      this.ctx = new AudioContext();
-    }
-    // iOS uses 'interrupted' (not just 'suspended') after app switches, calls, Siri, etc.
-    if (this.ctx.state !== 'running') void this.ctx.resume();
+    this.ctx = audioContext();
     return this.ctx;
   }
 

@@ -2,9 +2,9 @@ import { player } from '../audio';
 import { generateContent, MIN_WORDS, type ContentMode } from '../content';
 import { $, fill, fmtTime, h, pct } from '../dom';
 import { charsForLesson, KOCH_ORDER, MAX_LESSON } from '../morse';
-import { score, truncateToChars, type AlignOp, type ScoreResult } from '../scoring';
+import { score, truncateToChars, type ScoreResult } from '../scoring';
 import { currentTiming, emit, onChange, persist, state, toneOpts, touchSettings } from '../state';
-import { addSessionAndStats } from './shared';
+import { addSessionAndStats, renderDiff } from './shared';
 import { charWeights } from '../store';
 import { buildTimeline, type Timeline } from '../timing';
 
@@ -179,22 +179,4 @@ export function initCopyView(): void {
 
   onChange(render);
   render();
-}
-
-function renderDiff(sent: string, ops: AlignOp[]): HTMLElement {
-  const aligned = ops.filter((o) => o.type !== 'extra');
-  const out = h('div', { class: 'mono diff' });
-  let k = 0;
-  for (const ch of sent) {
-    if (ch === ' ') {
-      out.append(' ');
-      continue;
-    }
-    const op = aligned[k++];
-    if (!op) break;
-    if (op.type === 'match') out.append(h('span', { class: 'ok' }, ch));
-    else if (op.type === 'sub') out.append(h('span', { class: 'bad', title: `you wrote ${op.got}` }, ch));
-    else out.append(h('span', { class: 'miss', title: 'missed' }, ch));
-  }
-  return out;
 }

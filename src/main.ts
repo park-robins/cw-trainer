@@ -5,6 +5,7 @@ import { initIcrView } from './views/icr';
 import { initProgressView } from './views/progress';
 import { initSettingsView } from './views/settings';
 import { initSyncView } from './views/sync';
+import { initSendView } from './views/send';
 
 const tabs = document.querySelectorAll<HTMLButtonElement>('#tabs button');
 tabs.forEach((btn) => {
@@ -12,6 +13,7 @@ tabs.forEach((btn) => {
     player.stop();
     tabs.forEach((b) => b.classList.toggle('active', b === btn));
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.id === `tab-${btn.dataset.tab}`));
+    document.dispatchEvent(new CustomEvent('tabchange', { detail: btn.dataset.tab }));
   });
 });
 
@@ -20,6 +22,7 @@ initIcrView();
 initProgressView();
 initSettingsView();
 initSyncView();
+initSendView();
 
 // Sync on open, when returning to the app, and when connectivity comes back.
 void runSync();

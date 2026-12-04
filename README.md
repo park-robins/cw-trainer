@@ -11,6 +11,7 @@ npm run build
 
 ## Modes
 - **Copy:** listen to Koch groups, words/abbreviations, or callsigns and type what you hear. Scoring uses edit-distance alignment, so one dropped character costs one point. It tracks confusions ("V heard as 4") and offers to advance a lesson at ≥90% on a full-length session.
+- **Send:** on-screen dual paddle (touch, squeeze both) or keyboard (`[` `]`, arrows, `Z` `X`, Left/Right Ctrl from a Vail adapter). It drives an iambic A/B keyer with live sidetone and decoding. Prompts are learned characters, words, callsigns or QSO phrases. Scored per character, with letter/word spacing feedback. 6+ dits erases the last word.
 - **Instant Recognition:** one character at a time, measuring reaction time. Missed characters replay.
 - **Progress:** per-character recent accuracy (last 40), weakest first, plus session history, streak, and "Copy today as PROGRESS.md row".
 - **Settings:** speeds, tone, lesson, session length, weak-character weighting. Shows the computed Farnsworth gaps.
@@ -21,6 +22,7 @@ npm run build
 | `src/morse.ts` | Code table, LCWO Koch order |
 | `src/timing.ts` | PARIS/Farnsworth math → tone timeline |
 | `src/audio.ts` | Web Audio player: scheduled on the audio clock, raised-cosine keying envelope |
+| `src/keyer.ts` | Iambic A/B keyer state machine (injectable clock) + pattern decoder |
 | `src/scoring.ts` | Levenshtein alignment, per-character results |
 | `src/content.ts` | Koch groups, callsigns, CW words |
 | `src/store.ts` | Data model, stats rebuild, merge, weak-character weighting |

@@ -17,9 +17,10 @@
       <h1>CW Trainer</h1>
       <nav id="tabs">
         <button data-tab="copy" class="active">Copy</button>
+        <button data-tab="send">Send</button>
         <button data-tab="icr"><span class="long">Instant Recognition</span><span class="short">ICR</span></button>
-        <button data-tab="progress">Progress</button>
-        <button data-tab="settings">Settings</button>
+        <button data-tab="progress"><span class="long">Progress</span><span class="short">Stats</span></button>
+        <button data-tab="settings"><span class="long">Settings</span><span class="short">Setup</span></button>
       </nav>
     </header>
 
@@ -59,6 +60,41 @@
           <button id="copy-score" disabled>Score <kbd>Ctrl+Enter</kbd></button>
         </div>
         <div id="copy-result" class="result hidden"></div>
+      </section>
+
+      <!-- SEND -->
+      <section id="tab-send" class="tab">
+        <div class="controls">
+          <label>
+            Practice
+            <select id="send-mode">
+              <option value="chars">Characters (learned)</option>
+              <option value="words">Words (learned)</option>
+              <option value="callsigns">Callsigns</option>
+              <option value="phrases">QSO phrases</option>
+              <option value="free">Free send</option>
+            </select>
+          </label>
+          <button id="send-hear">Hear it</button>
+          <span id="send-status" class="status"></span>
+        </div>
+        <div id="send-prompt" class="send-prompt"></div>
+        <div id="send-decoded" class="send-decoded mono"></div>
+        <div id="send-feedback" class="send-feedback"></div>
+        <div class="paddle">
+          <button id="paddle-left" class="paddle-btn" aria-label="Left paddle (dit)">·</button>
+          <button id="paddle-right" class="paddle-btn" aria-label="Right paddle (dah)">–</button>
+        </div>
+        <div class="controls">
+          <button id="send-erase">⌫ Erase</button>
+          <button id="send-next">Check / Next <kbd>Enter</kbd></button>
+          <button id="send-finish">Finish</button>
+        </div>
+        <p class="hint">
+          Left = dit, right = dah. Squeeze both to alternate. Keyboard: <kbd>[</kbd> <kbd>]</kbd>, <kbd>←</kbd> <kbd>→</kbd> or
+          <kbd>Z</kbd> <kbd>X</kbd>. A Vail USB paddle adapter (Left/Right Ctrl) should work too. Send 6+ dits to erase the last word.
+        </p>
+        <div id="send-result" class="result hidden"></div>
       </section>
 
       <!-- ICR -->
@@ -104,7 +140,16 @@
           <label>Lesson <select name="lesson"></select></label>
           <label>Advance at accuracy (%) <input type="number" name="advanceThreshold" min="50" max="100" /></label>
           <label>ICR characters per session <input type="number" name="icrCount" min="10" max="200" /></label>
+          <label>Send speed (WPM) <input type="number" name="sendWpm" min="5" max="40" /></label>
+          <label>
+            Keyer mode
+            <select name="keyerMode">
+              <option value="B">Iambic B</option>
+              <option value="A">Iambic A</option>
+            </select>
+          </label>
           <label class="check"><input type="checkbox" name="focusWeak" /> Drill weak characters more often</label>
+          <label class="check"><input type="checkbox" name="swapPaddles" /> Swap paddles (dah on left)</label>
         </form>
         <div class="controls"><button id="settings-test">Test: play "PARIS"</button></div>
         <p id="timing-info" class="hint"></p>

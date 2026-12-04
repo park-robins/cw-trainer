@@ -1,6 +1,6 @@
 import type { CharResult } from './scoring';
 
-export type Mode = 'koch' | 'words' | 'callsigns' | 'icr';
+export type Mode = 'koch' | 'words' | 'callsigns' | 'icr' | 'send';
 
 export interface Settings {
   charWpm: number;
@@ -13,6 +13,9 @@ export interface Settings {
   focusWeak: boolean;
   advanceThreshold: number;
   icrCount: number;
+  sendWpm: number;
+  keyerMode: 'A' | 'B';
+  swapPaddles: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -26,6 +29,9 @@ export const DEFAULT_SETTINGS: Settings = {
   focusWeak: true,
   advanceThreshold: 90,
   icrCount: 50,
+  sendWpm: 15,
+  keyerMode: 'B',
+  swapPaddles: false,
 };
 
 export interface CharStat {
@@ -57,6 +63,8 @@ export interface Session {
   correct: number;
   accuracy: number;
   avgReactionMs?: number;
+  /** Send sessions: average silence between letters / words, in ms. */
+  gaps?: { charMs: number | null; wordMs: number | null };
   detail?: SessionDetail;
 }
 
@@ -149,7 +157,8 @@ export function rebuildStats(d: Data): void {
   d.reaction = {};
   d.confusions = {};
   for (const s of d.sessions) {
-    if (!s.detail) continue;
+    // Per-character stats measure receiving; sending is scored separately.
+    if (!s.detail || s.mode === 'send') continue;
     for (const [ch, seq] of Object.entries(s.detail.results)) {
       const st = (d.charStats[ch] ??= { seen: 0, correct: 0, recent: [] });
       for (const bit of seq) {
