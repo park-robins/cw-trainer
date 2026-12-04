@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CW Trainer</title>
+    <meta name="theme-color" content="#0f1216" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <h1>CW Trainer</h1>
+      <nav id="tabs">
+        <button data-tab="copy" class="active">Copy</button>
+        <button data-tab="icr">Instant Recognition</button>
+        <button data-tab="progress">Progress</button>
+        <button data-tab="settings">Settings</button>
+      </nav>
+    </header>
+
+    <main>
+      <!-- COPY -->
+      <section id="tab-copy" class="tab active">
+        <div class="lesson-bar">
+          <div class="lesson-label">Lesson <strong id="lesson-num"></strong></div>
+          <div id="char-chips" class="chips"></div>
+        </div>
+        <p class="hint">Tap a character to hear it. The highlighted one is your newest.</p>
+
+        <div class="controls">
+          <label>
+            Content
+            <select id="content-mode">
+              <option value="koch">Koch groups</option>
+              <option value="words">Words &amp; abbreviations</option>
+              <option value="callsigns">Callsigns (all characters)</option>
+            </select>
+          </label>
+          <button id="copy-start" class="primary">Start</button>
+          <button id="copy-stop" disabled>Stop</button>
+          <span id="copy-status" class="status"></span>
+        </div>
+
+        <textarea
+          id="copy-input"
+          rows="6"
+          placeholder="Type what you hear. Don't know one? Skip it and keep going."
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="characters"
+          spellcheck="false"
+        ></textarea>
+        <div class="controls">
+          <button id="copy-score" disabled>Score <kbd>Ctrl+Enter</kbd></button>
+        </div>
+        <div id="copy-result" class="result hidden"></div>
+      </section>
+
+      <!-- ICR -->
+      <section id="tab-icr" class="tab">
+        <p class="hint">
+          One character plays. Press its key as fast as you can. Goal: recognize it as a sound, not
+          decode it. Reaction time is measured from the end of the character and is approximate (audio latency).
+        </p>
+        <div class="controls">
+          <button id="icr-start" class="primary">Start</button>
+          <button id="icr-stop" disabled>Stop</button>
+          <span id="icr-status" class="status"></span>
+        </div>
+        <div id="icr-display" class="icr-display">Press Start</div>
+        <div id="icr-result" class="result hidden"></div>
+      </section>
+
+      <!-- PROGRESS -->
+      <section id="tab-progress" class="tab">
+        <div id="progress-summary" class="summary"></div>
+        <div class="controls">
+          <button id="copy-log-line">Copy today as PROGRESS.md row</button>
+          <button id="export-data">Export JSON</button>
+          <label class="button">Import JSON<input type="file" id="import-data" accept="application/json" hidden /></label>
+          <button id="reset-data" class="danger">Reset all</button>
+          <span id="progress-status" class="status"></span>
+        </div>
+        <h3>Characters</h3>
+        <div id="char-table"></div>
+        <h3>Sessions</h3>
+        <div id="session-table"></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="tab-settings" class="tab">
+        <form id="settings-form" class="settings">
+          <label>Character speed (WPM) <input type="number" name="charWpm" min="5" max="50" /></label>
+          <label>Effective speed (WPM) <input type="number" name="effWpm" min="2" max="50" /></label>
+          <label>Tone (Hz) <input type="number" name="freq" min="300" max="1200" step="10" /></label>
+          <label>Volume <input type="range" name="volume" min="0" max="1" step="0.05" /></label>
+          <label>Session length (minutes) <input type="number" name="sessionMinutes" min="1" max="15" /></label>
+          <label>Group size <input type="number" name="groupSize" min="1" max="10" /></label>
+          <label>Lesson <select name="lesson"></select></label>
+          <label>Advance at accuracy (%) <input type="number" name="advanceThreshold" min="50" max="100" /></label>
+          <label>ICR characters per session <input type="number" name="icrCount" min="10" max="200" /></label>
+          <label class="check"><input type="checkbox" name="focusWeak" /> Drill weak characters more often</label>
+        </form>
+        <div class="controls"><button id="settings-test">Test: play "PARIS"</button></div>
+        <p id="timing-info" class="hint"></p>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
