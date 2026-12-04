@@ -23,7 +23,11 @@ npm run build
 | `src/audio.ts` | Web Audio player: scheduled on the audio clock, raised-cosine keying envelope |
 | `src/scoring.ts` | Levenshtein alignment, per-character results |
 | `src/content.ts` | Koch groups, callsigns, CW words |
-| `src/store.ts` | localStorage data model, stats, weak-character weighting |
+| `src/store.ts` | Data model, stats rebuild, merge, weak-character weighting |
+| `src/sync.ts` | GitHub Gist pull → merge → push |
 | `src/views/*` | UI for each tab |
 
-Data lives in the browser's localStorage. Use Export JSON for backups.
+## Data and sync
+Sessions are the source of truth: each one stores its raw per-character results, and all stats are rebuilt from them (`rebuildStats`). That makes `mergeData` a union of sessions plus last-writer-wins settings, which is commutative and idempotent. Two devices can sync in any order, any number of times, without double counting.
+
+Optional sync uses a private GitHub Gist (`cw-trainer.json`). Each device needs a classic token with only the `gist` scope (Settings → Sync). It syncs on open, when you return to the app, after each session, and when the device comes back online. "Reset all" sets `resetAt`, which removes older sessions on every device.

@@ -108,6 +108,24 @@
         </form>
         <div class="controls"><button id="settings-test">Test: play "PARIS"</button></div>
         <p id="timing-info" class="hint"></p>
+
+        <h3>Sync between devices</h3>
+        <p class="hint">Keeps your phone and laptop in sync through a private GitHub Gist. Free, no server.</p>
+        <div id="sync-setup">
+          <ol class="hint steps">
+            <li><a id="token-link" target="_blank" rel="noopener">Create a GitHub token</a>. Only the <code>gist</code> box should be checked. Choose "No expiration" or a long one.</li>
+            <li>Paste it below and press Connect. Do this once on each device.</li>
+          </ol>
+          <div class="controls sync-row">
+            <input id="sync-token" type="password" placeholder="ghp_…" autocomplete="off" autocapitalize="off" spellcheck="false" />
+            <button id="sync-connect" class="primary">Connect</button>
+          </div>
+        </div>
+        <div id="sync-connected" class="controls hidden">
+          <button id="sync-now">Sync now</button>
+          <button id="sync-disconnect" class="danger">Disconnect</button>
+        </div>
+        <p id="sync-status" class="status"></p>
       </section>
     </main>
 

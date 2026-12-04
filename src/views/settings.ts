@@ -1,7 +1,7 @@
 import { player } from '../audio';
 import { $, h } from '../dom';
 import { KOCH_ORDER, MAX_LESSON } from '../morse';
-import { currentTiming, emit, onChange, persist, state, toneOpts } from '../state';
+import { currentTiming, emit, onChange, persist, state, toneOpts, touchSettings } from '../state';
 import type { Settings } from '../store';
 import { buildTimeline } from '../timing';
 
@@ -55,6 +55,7 @@ export function initSettingsView(): void {
     s.advanceThreshold = num('advanceThreshold', 50, 100);
     s.icrCount = num('icrCount', 10, 200);
     s.focusWeak = field('focusWeak').checked;
+    touchSettings();
     persist();
     emit();
   });

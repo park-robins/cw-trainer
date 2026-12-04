@@ -143,3 +143,10 @@ nav .short { display: none; }
 
 /* iOS zooms the page when focusing any field under 16px; never let fields go below it. */
 input, select, textarea { font-size: max(16px, 1em); }
+
+/* Sync */
+.steps { padding-left: 1.2rem; }
+.steps a { color: var(--accent); }
+code { font-family: ui-monospace, Menlo, monospace; background: var(--panel); padding: 0 .3em; border-radius: 4px; }
+.sync-row input { flex: 1 1 200px; min-width: 0; }
+h3 { margin-top: 1.75rem; }

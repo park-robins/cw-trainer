@@ -4,7 +4,7 @@ import { $, fill, h, pct, sleep } from '../dom';
 import { charsForLesson } from '../morse';
 import type { CharResult } from '../scoring';
 import { currentTiming, state, toneOpts } from '../state';
-import { charWeights, recordReaction } from '../store';
+import { charWeights } from '../store';
 import { buildTimeline } from '../timing';
 import { addSessionAndStats } from './shared';
 
@@ -103,7 +103,6 @@ export function initIcrView(): void {
     display.textContent = 'Press Start';
     if (results.length === 0) return;
 
-    for (const [ch, ms] of reactions) recordReaction(state.data, ch, ms);
     const correct = results.filter((r) => r.ok).length;
     const avgRt = reactions.length ? reactions.reduce((a, [, ms]) => a + ms, 0) / reactions.length : undefined;
     addSessionAndStats(
@@ -120,6 +119,7 @@ export function initIcrView(): void {
       },
       results,
       confusions,
+      reactions,
     );
 
     // Slowest characters this session (avg reaction, correct answers only)

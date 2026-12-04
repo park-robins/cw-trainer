@@ -1,7 +1,7 @@
 import { $, accClass, h, localDate, pct } from '../dom';
 import { charsForLesson, MAX_LESSON } from '../morse';
 import { emit, onChange, persist, state } from '../state';
-import { average, emptyData, parseData, recentAccuracy, type Session } from '../store';
+import { average, emptyData, mergeData, parseData, recentAccuracy, type Session } from '../store';
 
 const MODE_LABEL: Record<Session['mode'], string> = { koch: 'Koch', words: 'Words', callsigns: 'Calls', icr: 'ICR' };
 
@@ -115,18 +115,20 @@ export function initProgressView(): void {
     const file = (e.target as HTMLInputElement).files?.[0];
     if (!file) return;
     try {
-      state.data = parseData(JSON.parse(await file.text()));
+      // Merge rather than replace, so importing never loses sessions already on this device.
+      state.data = mergeData(state.data, parseData(JSON.parse(await file.text())));
       persist();
       emit();
-      flash('Imported.');
+      flash('Imported and merged.');
     } catch (err) {
       flash(`Import failed: ${(err as Error).message}`);
     }
   };
 
   $('reset-data').onclick = () => {
-    if (!confirm('Erase all progress and settings? Export first if you want a backup.')) return;
-    state.data = emptyData();
+    if (!confirm('Erase all progress and settings? With sync on, this erases it on every device. Export first if you want a backup.')) return;
+    const now = new Date().toISOString();
+    state.data = { ...emptyData(), resetAt: now, settingsUpdatedAt: now };
     persist();
     emit();
   };

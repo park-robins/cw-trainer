@@ -3,7 +3,7 @@ import { generateContent, MIN_WORDS, type ContentMode } from '../content';
 import { $, fill, fmtTime, h, pct } from '../dom';
 import { charsForLesson, KOCH_ORDER, MAX_LESSON } from '../morse';
 import { score, truncateToChars, type AlignOp, type ScoreResult } from '../scoring';
-import { currentTiming, emit, onChange, persist, state, toneOpts } from '../state';
+import { currentTiming, emit, onChange, persist, state, toneOpts, touchSettings } from '../state';
 import { addSessionAndStats } from './shared';
 import { charWeights } from '../store';
 import { buildTimeline, type Timeline } from '../timing';
@@ -146,6 +146,7 @@ export function initCopyView(): void {
       const btn = h('button', { class: 'primary' }, `Advance to lesson ${s.lesson + 1} (adds “${next}”)`);
       btn.onclick = () => {
         state.data.settings.lesson++;
+        touchSettings();
         persist();
         emit();
         btn.replaceWith(h('span', { class: 'status' }, `Lesson ${state.data.settings.lesson}. Listen to your new character:`));
