@@ -67,9 +67,13 @@ function unlockIosAudio(): void {
   if (silentEl.paused) void silentEl.play().catch(() => {});
 }
 
-/** Stop the silent loop while the app is in the background, so it doesn't sit in Control Center. */
-function pauseSilentLoop(): void {
-  silentEl?.pause();
+/** Throw the silent loop away. A fresh element is made on the next tap. */
+function dropSilentLoop(): void {
+  if (!silentEl) return;
+  silentEl.pause();
+  silentEl.removeAttribute('src');
+  silentEl.load(); // releases the media session
+  silentEl = null;
 }
 
 /** 1 s of 8 kHz, 16-bit mono silence as a WAV data URI (16-bit PCM is the most widely supported). */
@@ -90,8 +94,6 @@ function silentWav(): string {
 }
 
 let shared: AudioContext | null = null;
-/** Set when the app was backgrounded and audio didn't survive. The next gesture rebuilds it. */
-let stale = false;
 const stateListeners = new Set<() => void>();
 
 export function onAudioState(fn: () => void): void {
@@ -108,23 +110,16 @@ function create(): AudioContext {
   const ctx = new AudioContext();
   ctx.onstatechange = notify;
   shared = ctx;
-  stale = false;
   notify();
   return ctx;
 }
 
 /**
  * One AudioContext for the whole app. Must be first called from a user gesture (iOS).
- * iOS leaves contexts 'suspended' or 'interrupted' after app switches, locks, calls or Siri, and
- * sometimes a resumed context stays silent. So a context that didn't survive backgrounding is
- * replaced rather than resumed.
+ * See installAudioKeepAlive for why it's thrown away whenever the app goes to the background.
  */
 export function audioContext(): AudioContext {
   if (!shared || shared.state === 'closed') return create();
-  if (stale && shared.state !== 'running') {
-    void shared.close().catch(() => {});
-    return create();
-  }
   unlockIosAudio();
   if (shared.state !== 'running') void shared.resume().catch(() => {});
   return shared;
@@ -152,22 +147,36 @@ export function resetAudio(opts: ToneOptions): void {
 }
 
 /**
+ * Close all audio when the app is hidden (switching apps, locking the phone).
+ *
+ * After iOS backgrounds a page, the old AudioContext and <audio> element often come back broken.
+ * Sometimes the context even reports 'running' while staying silent, so checking its state can't
+ * catch it. A fresh launch always works, so on every return we act like a fresh launch: the first
+ * tap builds a brand-new context and silent loop.
+ */
+function releaseAudio(): void {
+  player.stop();
+  const old = shared;
+  shared = null;
+  if (old) {
+    old.onstatechange = null;
+    void old.close().catch(() => {});
+  }
+  dropSilentLoop();
+}
+
+/**
  * Wire app-wide audio housekeeping: any tap/key wakes audio (so it's ready before you hit Start),
- * and returning from the background marks a non-running context for replacement.
+ * and hiding the app releases it so the next tap starts clean.
  */
 export function installAudioKeepAlive(): void {
   // Every tap: wake/replace the context if needed and make sure the silent-mode loop is playing.
   const wake = () => void audioContext();
-  for (const ev of ['touchend', 'pointerdown', 'keydown'] as const) {
+  for (const ev of ['touchend', 'pointerdown', 'click', 'keydown'] as const) {
     document.addEventListener(ev, wake, { capture: true, passive: true });
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
-      pauseSilentLoop();
-    } else {
-      if (shared && shared.state !== 'running') stale = true;
-      if (shared) unlockIosAudio(); // restart the silent loop (allowed: it was started by a tap before)
-    }
+    if (document.visibilityState === 'hidden') releaseAudio();
     notify();
   });
 }

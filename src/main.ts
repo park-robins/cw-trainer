@@ -48,6 +48,11 @@ document.addEventListener('pointerup', () => {
   setTimeout(renderSound, 400); // give resume() a moment before deciding sound is stuck
 }, { capture: true, passive: true });
 onAudioState(renderSound);
+// Audio is released whenever the app is hidden and rebuilt on the first tap back, so don't nag on return.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') everStarted = soundTapped = false;
+  renderSound();
+});
 const doReset = () => {
   resetAudio(toneOpts());
   setTimeout(renderSound, 400);
