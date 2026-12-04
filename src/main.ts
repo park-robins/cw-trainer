@@ -30,3 +30,22 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') requestSync(0);
 });
 window.addEventListener('online', () => requestSync(0));
+
+// Updates. The service worker activates new versions by itself; when one takes over we offer a
+// one-tap reload rather than reloading under you mid-session. We also check for updates every time
+// the app is opened or brought back (iOS otherwise needs a couple of full relaunches).
+const updateBar = document.getElementById('update-bar')!;
+updateBar.onclick = () => location.reload();
+document.getElementById('app-version')!.textContent = `Version ${__APP_VERSION__}`;
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) updateBar.classList.remove('hidden'); // first install isn't an "update"
+  });
+  void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).then((reg) => {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') void reg.update();
+    });
+  });
+}
