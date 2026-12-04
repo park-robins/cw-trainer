@@ -98,3 +98,48 @@ th { color: var(--muted); font-weight: 500; }
 .settings label { display: flex; justify-content: space-between; align-items: center; gap: .6rem; color: var(--muted); }
 .settings input[type='number'], .settings select { width: 8rem; }
 .settings label.check { justify-content: flex-start; }
+
+/* ---- iPhone / mobile ------------------------------------------------------------------------ */
+html { -webkit-text-size-adjust: 100%; }
+body { -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+
+/* Installed to the home screen, the page draws under the status bar / Dynamic Island
+   (black-translucent), so pad by the device's safe-area insets. */
+.top {
+  position: sticky; top: 0; z-index: 10;
+  padding-top: calc(.75rem + env(safe-area-inset-top));
+  padding-left: calc(1.25rem + env(safe-area-inset-left));
+  padding-right: calc(1.25rem + env(safe-area-inset-right));
+}
+main {
+  padding-left: calc(1.25rem + env(safe-area-inset-left));
+  padding-right: calc(1.25rem + env(safe-area-inset-right));
+  padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+}
+
+nav .short { display: none; }
+@media (hover: none) { kbd { display: none; } }
+
+@media (max-width: 600px) {
+  .top { flex-direction: column; align-items: stretch; gap: .5rem; padding-bottom: .5rem; }
+  .top h1 { font-size: 1rem; text-align: center; }
+  nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: .25rem; }
+  nav button { padding: .55rem .25rem; font-size: .95rem; }
+  nav .long { display: none; }
+  nav .short { display: inline; }
+
+  main { padding-top: .5rem; }
+  /* Touch-sized controls: labels take a full row, buttons share rows evenly. */
+  .controls label { flex: 1 1 100%; }
+  .controls label select { flex: 1; }
+  .controls button, .controls .button { flex: 1 1 0; min-height: 44px; }
+  .controls .status { flex: 1 1 100%; }
+  .chip { min-width: 2.6rem; min-height: 40px; }
+  .settings label { font-size: .95rem; }
+  .icr-display { font-size: 2rem; padding: 2rem .5rem; }
+  table { font-size: .85rem; }
+  th, td { padding: .3rem .3rem; }
+}
+
+/* iOS zooms the page when focusing any field under 16px; never let fields go below it. */
+input, select, textarea { font-size: max(16px, 1em); }

@@ -37,7 +37,14 @@ function inShape(u, v) {
   if (u >= x0 && u <= x1 && Math.abs(v - 0.5) < r) return true;
   return (u - x0) ** 2 + (v - 0.5) ** 2 < r * r || (u - x1) ** 2 + (v - 0.5) ** 2 < r * r;
 }
-const pixel = (u, v) => [...(inShape(u, v) ? FG : BG), 255];
-for (const s of [192, 512]) writeFileSync(`public/icon-${s}.png`, png(s, pixel));
-writeFileSync('public/apple-touch-icon.png', png(180, pixel));
+const SS = 4;
+const pixelFor = (size) => (u, v) => {
+  let hits = 0;
+  for (let i = 0; i < SS; i++)
+    for (let j = 0; j < SS; j++) if (inShape(u + (i + 0.5) / (SS * size), v + (j + 0.5) / (SS * size))) hits++;
+  const a = hits / (SS * SS);
+  return [...BG.map((b, k) => Math.round(b + (FG[k] - b) * a)), 255];
+};
+for (const s of [192, 512]) writeFileSync(`public/icon-${s}.png`, png(s, pixelFor(s)));
+writeFileSync('public/apple-touch-icon.png', png(180, pixelFor(180)));
 console.log('icons written');
