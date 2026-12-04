@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -151,7 +151,11 @@
           <label class="check"><input type="checkbox" name="focusWeak" /> Drill weak characters more often</label>
           <label class="check"><input type="checkbox" name="swapPaddles" /> Swap paddles (dah on left)</label>
         </form>
-        <div class="controls"><button id="settings-test">Test: play "PARIS"</button></div>
+        <div class="controls">
+          <button id="settings-test">Test: play "PARIS"</button>
+          <button id="sound-reset">🔊 Test / reset sound</button>
+        </div>
+        <p class="hint">No sound? Tap "Test / reset sound". It rebuilds the audio and beeps. iPhone silent mode is handled, but check volume and Bluetooth.</p>
         <p id="timing-info" class="hint"></p>
 
         <h3>Sync between devices</h3>
@@ -175,6 +179,7 @@
       </section>
     </main>
 
+    <button id="sound-bar" class="sound-bar hidden">🔇 Tap to turn sound on</button>
     <button id="update-bar" class="update-bar hidden">New version available. Tap to update</button>
     <script type="module" src="/src/main.ts"></script>
   </body>

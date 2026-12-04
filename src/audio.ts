@@ -36,9 +36,16 @@ function rampCurve(from: number, to: number, n = 32): Float32Array {
  */
 let unlocked = false;
 function unlockIosAudio(): void {
+  const nav = navigator as Navigator & { audioSession?: { type: string } };
+  if (nav.audioSession) {
+    try {
+      nav.audioSession.type = 'playback'; // re-assert every time; iOS can reset it after interruptions
+    } catch {
+      /* ignore */
+    }
+  }
   if (unlocked) return;
   unlocked = true;
-  const nav = navigator as Navigator & { audioSession?: { type: string } };
   if (nav.audioSession) {
     try {
       nav.audioSession.type = 'playback';
@@ -72,16 +79,82 @@ function silentWav(): string {
 }
 
 let shared: AudioContext | null = null;
+/** Set when the app was backgrounded and audio didn't survive. The next gesture rebuilds it. */
+let stale = false;
+const stateListeners = new Set<() => void>();
 
-/** One AudioContext for the whole app. Call from a user gesture the first time (iOS). */
+export function onAudioState(fn: () => void): void {
+  stateListeners.add(fn);
+}
+const notify = () => stateListeners.forEach((fn) => fn());
+
+export function audioRunning(): boolean {
+  return shared?.state === 'running';
+}
+
+function create(): AudioContext {
+  unlockIosAudio();
+  const ctx = new AudioContext();
+  ctx.onstatechange = notify;
+  shared = ctx;
+  stale = false;
+  notify();
+  return ctx;
+}
+
+/**
+ * One AudioContext for the whole app. Must be first called from a user gesture (iOS).
+ * iOS leaves contexts 'suspended' or 'interrupted' after app switches, locks, calls or Siri, and
+ * sometimes a resumed context stays silent. So a context that didn't survive backgrounding is
+ * replaced rather than resumed.
+ */
 export function audioContext(): AudioContext {
-  if (!shared) {
-    unlockIosAudio();
-    shared = new AudioContext();
+  if (!shared || shared.state === 'closed') return create();
+  if (stale && shared.state !== 'running') {
+    void shared.close().catch(() => {});
+    return create();
   }
-  // iOS uses 'interrupted' (not just 'suspended') after app switches, calls, Siri, etc.
-  if (shared.state !== 'running') void shared.resume();
+  unlockIosAudio();
+  if (shared.state !== 'running') void shared.resume().catch(() => {});
   return shared;
+}
+
+/** Hard reset from a tap: brand-new context plus a short beep so you know sound works. */
+export function resetAudio(opts: ToneOptions): void {
+  const old = shared;
+  shared = null;
+  if (old) void old.close().catch(() => {});
+  const ctx = create();
+  void ctx.resume().catch(() => {});
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.frequency.value = opts.freq;
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  const t = ctx.currentTime + 0.03;
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(Math.max(opts.volume, 0.2), t + 0.005);
+  gain.gain.setValueAtTime(Math.max(opts.volume, 0.2), t + 0.15);
+  gain.gain.linearRampToValueAtTime(0, t + 0.155);
+  osc.start(t);
+  osc.stop(t + 0.2);
+}
+
+/**
+ * Wire app-wide audio housekeeping: any tap/key wakes audio (so it's ready before you hit Start),
+ * and returning from the background marks a non-running context for replacement.
+ */
+export function installAudioKeepAlive(): void {
+  const wake = () => {
+    if (!audioRunning() || stale) audioContext();
+  };
+  for (const ev of ['touchend', 'pointerdown', 'keydown'] as const) {
+    document.addEventListener(ev, wake, { capture: true, passive: true });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && shared && shared.state !== 'running') stale = true;
+    notify();
+  });
 }
 
 /**
@@ -91,10 +164,13 @@ export function audioContext(): AudioContext {
 export class Sidetone {
   private osc: OscillatorNode | null = null;
   private gain: GainNode | null = null;
+  private ctx: AudioContext | null = null;
 
   down(opts: ToneOptions): void {
     const ctx = audioContext();
+    if (this.ctx !== ctx) this.dispose(); // context was replaced (iOS recovery): rebuild nodes
     if (!this.osc || !this.gain) {
+      this.ctx = ctx;
       this.osc = ctx.createOscillator();
       this.osc.type = 'sine';
       this.gain = ctx.createGain();
@@ -129,10 +205,12 @@ export class Sidetone {
     this.gain?.disconnect();
     this.osc = null;
     this.gain = null;
+    this.ctx = null;
   }
 }
 
 interface Current {
+  ctx: AudioContext;
   osc: OscillatorNode;
   gain: GainNode;
   t0: number;
@@ -181,7 +259,7 @@ export class MorsePlayer {
     osc.stop(t0 + tl.duration);
 
     return new Promise((resolve) => {
-      const cur: Current = { osc, gain, t0, duration: tl.duration, resolve };
+      const cur: Current = { ctx, osc, gain, t0, duration: tl.duration, resolve };
       this.current = cur;
       osc.onended = () => {
         if (this.current !== cur) return;
@@ -194,17 +272,17 @@ export class MorsePlayer {
   }
 
   elapsed(): number {
-    if (!this.current || !this.ctx) return 0;
-    return Math.max(0, Math.min(this.ctx.currentTime - this.current.t0, this.current.duration));
+    if (!this.current) return 0;
+    return Math.max(0, Math.min(this.current.ctx.currentTime - this.current.t0, this.current.duration));
   }
 
   stop(): void {
     const cur = this.current;
-    if (!cur || !this.ctx) return;
+    if (!cur) return;
     const elapsed = this.elapsed();
     this.current = null;
     cur.osc.onended = null;
-    const now = this.ctx.currentTime;
+    const now = cur.ctx.currentTime;
     cur.gain.gain.cancelScheduledValues(now);
     cur.gain.gain.setTargetAtTime(0, now, 0.002); // quick fade, no click
     try {
